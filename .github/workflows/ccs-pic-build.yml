@@ -16,20 +16,22 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Compile with CCS C Compiler
-        shell: powershell
+        shell: cmd
         run: |
-          $compiler = 'C:\Program Files (x86)\PICC\ccsc.exe'
-          if (-not (Test-Path -LiteralPath $compiler)) {
-            throw "CCS compiler not found at $compiler"
-          }
-          Remove-Item .\INVERSOR_UNIPOLAR.hex -ErrorAction SilentlyContinue
-          & $compiler +FH .\INVERSOR_UNIPOLAR.C
-          if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-          }
-          if (-not (Test-Path .\INVERSOR_UNIPOLAR.hex)) {
-            throw 'Compilation completed but INVERSOR_UNIPOLAR.hex was not generated'
-          }
+          if not exist "C:\Program Files (x86)\PICC\ccsc.exe" (
+            echo CCS compiler not found at PICC\ccsc.exe
+            exit /b 1
+          )
+          if exist INVERSOR_UNIPOLAR.hex del /q INVERSOR_UNIPOLAR.hex
+          "C:\Program Files (x86)\PICC\ccsc.exe" +FH INVERSOR_UNIPOLAR.C
+          set "CCS_EXIT=%ERRORLEVEL%"
+          if exist INVERSOR_UNIPOLAR.err type INVERSOR_UNIPOLAR.err
+          if not "%CCS_EXIT%"=="0" exit /b %CCS_EXIT%
+          if not exist INVERSOR_UNIPOLAR.hex (
+            echo Compilation completed but INVERSOR_UNIPOLAR.hex was not generated
+            exit /b 1
+          )
+          findstr /C:"ROM used:" /C:"RAM used:" INVERSOR_UNIPOLAR.lst
 
       - name: Publish HEX artifact
         uses: actions/upload-artifact@v4
