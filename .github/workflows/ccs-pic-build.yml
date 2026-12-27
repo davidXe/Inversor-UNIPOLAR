@@ -23,7 +23,7 @@ jobs:
             throw "CCS compiler not found at $compiler"
           }
           Remove-Item .\INVERSOR_UNIPOLAR.hex -ErrorAction SilentlyContinue
-          & $compiler .\INVERSOR_UNIPOLAR.C
+          & $compiler +FH .\INVERSOR_UNIPOLAR.C
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }

@@ -47,13 +47,13 @@ int16 obtener_duty_maximo(int8 lectura_adc)
    return DUTY_MINIMO + ((int32)lectura_adc * (DUTY_MAXIMO - DUTY_MINIMO)) / 255;
 }
 // Ajusta cada muestra senoidal y limita el resultado al rango permitido.
-int16 ajustar_duty_pwm(int16 muestra_senoidal, int16 duty_maximo)
+int16 ajustar_duty_pwm(int16 muestra_senoidal, int16 duty_limite)
 {
    if(muestra_senoidal > 255) muestra_senoidal = 255;
-   if(duty_maximo < DUTY_MINIMO) duty_maximo = DUTY_MINIMO;
-   if(duty_maximo > DUTY_MAXIMO) duty_maximo = DUTY_MAXIMO;
+   if(duty_limite < DUTY_MINIMO) duty_limite = DUTY_MINIMO;
+   if(duty_limite > DUTY_MAXIMO) duty_limite = DUTY_MAXIMO;
 
-   return DUTY_MINIMO + ((int32)muestra_senoidal * (duty_maximo - DUTY_MINIMO)) / 255;
+   return DUTY_MINIMO + ((int32)muestra_senoidal * (duty_limite - DUTY_MINIMO)) / 255;
 }
 ///////////////////////////////////////////////////////////////////////////////
 // INTERRUPCIONES
