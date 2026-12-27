@@ -1,0 +1,39 @@
+name: CCS PIC build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: [self-hosted, windows, x64, ccs-pic]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Compile with CCS C Compiler
+        shell: powershell
+        run: |
+          $compiler = 'C:\Program Files (x86)\PICC\ccsc.exe'
+          if (-not (Test-Path -LiteralPath $compiler)) {
+            throw "CCS compiler not found at $compiler"
+          }
+          Remove-Item .\INVERSOR_UNIPOLAR.hex -ErrorAction SilentlyContinue
+          & $compiler .\INVERSOR_UNIPOLAR.C
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          if (-not (Test-Path .\INVERSOR_UNIPOLAR.hex)) {
+            throw 'Compilation completed but INVERSOR_UNIPOLAR.hex was not generated'
+          }
+
+      - name: Publish HEX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: inversor-unipolar-hex
+          path: INVERSOR_UNIPOLAR.hex
+          if-no-files-found: error
