@@ -1,4 +1,3 @@
-
 #include <18F2431.h>
 #device ADC=8
 #device HIGH_INTS=TRUE          // Habilita las interrupciones de alta prioridad
@@ -35,33 +34,47 @@ int const SINE_WAVE_2[91]=
 ///////////////////////////////////////////////////////////////////////////////
 // VARIABLES GLOBALES
 ///////////////////////////////////////////////////////////////////////////////
-unsigned int8  sine_index_1 = 0;
-unsigned int8  sine_index_2 = 0;
-int16 duty_X; 
-int16 duty_Y;
-FLOAT adc1;
-INT16 VALUE;
+unsigned int8 sine_index_1 = 0;
+unsigned int8 sine_index_2 = 0;
+int16 duty_X = DUTY_MINIMO;
+int16 duty_Y = DUTY_MINIMO;
+int16 duty_maximo_actual = DUTY_MINIMO;
+int8 valor_adc = 0;
+///////////////////////////////////////////////////////////////////////////////
+// Convierte la lectura del ADC en el limite superior de la amplitud PWM.
+int16 obtener_duty_maximo(int8 lectura_adc)
+{
+   return DUTY_MINIMO + ((int32)lectura_adc * (DUTY_MAXIMO - DUTY_MINIMO)) / 255;
+}
+// Ajusta cada muestra senoidal y limita el resultado al rango permitido.
+int16 ajustar_duty_pwm(int16 muestra_senoidal, int16 duty_maximo)
+{
+   if(muestra_senoidal > 255) muestra_senoidal = 255;
+   if(duty_maximo < DUTY_MINIMO) duty_maximo = DUTY_MINIMO;
+   if(duty_maximo > DUTY_MAXIMO) duty_maximo = DUTY_MAXIMO;
+
+   return DUTY_MINIMO + ((int32)muestra_senoidal * (duty_maximo - DUTY_MINIMO)) / 255;
+}
 ///////////////////////////////////////////////////////////////////////////////
 // INTERRUPCIONES
 ///////////////////////////////////////////////////////////////////////////////
-// ALTA PRIORIDAD (20 kHz, cada 50 us): sin multiplicaciones ni divisiones.
-// Solo actualiza los dos registros de duty con valores ya acotados.
+// ALTA PRIORIDAD (20 kHz, cada 50 us): escribe valores de duty ya acotados.
 #int_PWMTB HIGH
 void PWMTB_isr()
 {
-   set_power_pwm0_duty((int16)(duty_X*3));
-   set_power_pwm2_duty((int16)(duty_Y*3));
+   set_power_pwm0_duty(duty_X);
+   set_power_pwm2_duty(duty_Y);
 }
 // BAJA PRIORIDAD (10.8 kHz): avanza la tabla y prepara el siguiente par de duty.
 #int_TIMER0
 void TIMER0_isr()
 {
-   duty_X=SINE_WAVE_1[++sine_index_1];
-   if(sine_index_1>89)sine_index_1=0;
-   
-   duty_Y=SINE_WAVE_2[++sine_index_2];
-   if(sine_index_2>89)sine_index_2=0;
-   
+   duty_X = ajustar_duty_pwm(SINE_WAVE_1[++sine_index_1], duty_maximo_actual);
+   if(sine_index_1 > 89) sine_index_1 = 0;
+
+   duty_Y = ajustar_duty_pwm(SINE_WAVE_2[++sine_index_2], duty_maximo_actual);
+   if(sine_index_2 > 89) sine_index_2 = 0;
+
    clear_interrupt(int_TIMER0);
    set_TIMER0(TIMER0_RELOAD);
 }
@@ -90,9 +103,10 @@ void main()
          setup_power_pwm_pins(0,0,0);
          disable_interrupts(GLOBAL);
       }
-      VALUE=read_adc();
+      valor_adc = read_adc();
+      disable_interrupts(int_TIMER0);
+      duty_maximo_actual = obtener_duty_maximo(valor_adc);
+      enable_interrupts(int_TIMER0);
       delay_ms(10);
-      ADC1=VALUE*4/1023.0;
-      delay_ms(300);
    }
 }
