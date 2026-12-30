@@ -12,7 +12,7 @@
 #define PERIOD            249
 // 60 Hz de salida con 90 muestras por ciclo:
 // 5 MHz (Fosc/4) / (65536-64610) = ~5400 Hz de Timer0; 5400/90 ~= 60 Hz
-#define TIMER0_RELOAD     64610
+#define TIMER0_RELOAD     65207
 #define SINE_PUNTOS       90
 #define DUTY_MINIMO       100
 #define DUTY_MAXIMO       990
@@ -123,10 +123,8 @@ void TIMER0_isr()
    int16 nuevo_duty_X;
    int16 nuevo_duty_Y;
    int16 limite;
-
+   
    clear_interrupt(int_TIMER0);
-   set_timer0(TIMER0_RELOAD);   // recarga al inicio para no alargar el periodo
-
    limite = duty_maximo_actual;
 
    nuevo_duty_X = ajustar_duty_pwm(SINE_WAVE_1[++sine_index_1], limite);
@@ -136,10 +134,13 @@ void TIMER0_isr()
    if(sine_index_2 >= SINE_PUNTOS) sine_index_2 = 0;
 
    // PWMTB (alta prioridad) no debe leer duty_X/duty_Y a medio actualizar.
-   disable_interrupts(int_PWMTB);
+   //disable_interrupts(int_PWMTB);
    duty_X = nuevo_duty_X;
    duty_Y = nuevo_duty_Y;
-   enable_interrupts(int_PWMTB);
+   //enable_interrupts(int_PWMTB);
+   
+   
+   set_timer0(TIMER0_RELOAD);   // recarga al inicio para no alargar el periodo
 }
 ///////////////////////////////////////////////////////////////////////////////
 void main()
